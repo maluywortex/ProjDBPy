@@ -86,3 +86,66 @@ def save_result(exercice, pseudo, nb_essais, nb_reussites, duree=0):
         if cursor is not None:
             cursor.close()
         connection.close()
+
+
+def _select_all(query, params=()):
+    """Exécute un SELECT et renvoie toutes les lignes (liste de tuples)."""
+    connection = _mysql_connection()
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(query, params)
+        return cursor.fetchall()
+    finally:
+        if cursor is not None:
+            cursor.close()
+        connection.close()
+
+
+def get_users():
+    """Liste des pseudos (pour le filtre « élève »)."""
+    rows = _select_all("SELECT `username` FROM `User` ORDER BY `username`")
+    return [row[0] for row in rows]
+
+
+def get_exercises():
+    """Liste des noms d'exercices (pour le filtre « exercice »)."""
+    rows = _select_all("SELECT `name` FROM `Exercice` ORDER BY `name`")
+    return [row[0] for row in rows]
+
+
+def get_results(pseudo=None, exercice=None, date_debut=None, date_fin=None):
+    """
+    Renvoie les résultats, triés par date croissante, sous forme de tuples :
+        (pseudo, date_time, duration "MM:SS", exercice, nb_tries, nb_win)
+
+    Tous les filtres sont facultatifs :
+      - pseudo / exercice : texte contenu dans le nom (insensible à la casse)
+      - date_debut / date_fin : objets datetime.date, bornes incluses
+    """
+    query = """
+        SELECT u.`username`, r.`date_time`, r.`duration`, e.`name`,
+               r.`nb_tries`, r.`nb_win`
+        FROM `Result` r
+        JOIN `User` u ON u.`id` = r.`Users_id`
+        JOIN `Exercice` e ON e.`id` = r.`Exercices_idExercices`
+        WHERE 1 = 1
+    """
+    params = []
+
+    if pseudo:
+        query += " AND u.`username` LIKE %s"
+        params.append(f"%{pseudo}%")
+    if exercice:
+        query += " AND e.`name` LIKE %s"
+        params.append(f"%{exercice}%")
+    if date_debut:
+        query += " AND r.`date_time` >= %s"
+        params.append(f"{date_debut:%Y-%m-%d} 00:00:00")
+    if date_fin:
+        # borne incluse : on prend jusqu'à 23:59:59 du jour choisi
+        query += " AND r.`date_time` <= %s"
+        params.append(f"{date_fin:%Y-%m-%d} 23:59:59")
+
+    query += " ORDER BY r.`date_time`, r.`id`"
+    return _select_all(query, tuple(params))
