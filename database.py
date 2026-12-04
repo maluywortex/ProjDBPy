@@ -17,8 +17,13 @@ def _mysql_connection():
 
     return mysql.connect(
         host=os.getenv("DB_HOST", "localhost"),
+<<<<<<< HEAD
+        user=os.getenv("DB_USER", "braintraining_app"),
+        password=os.getenv("DB_PASSWORD", "root"),
+=======
         user=os.getenv("DB_USER", "root"),
         password=os.getenv("DB_PASSWORD", ""),
+>>>>>>> ad6b4aef294d3bbd41164edfbee547ea0888dba5
         database=os.getenv("DB_NAME", "mydb"),
     )
 
