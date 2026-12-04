@@ -11,19 +11,14 @@ else:
 def _mysql_connection():
     if mysql is None:
         raise RuntimeError(
-            "mysql-connector-python n'est pas installé. "
-            "Installe-le avec : pip install mysql-connector-python"
+            "mysql-connector-python is not installed. "
+            "Install it with: pip install mysql-connector-python"
         )
 
     return mysql.connect(
         host=os.getenv("DB_HOST", "localhost"),
-<<<<<<< HEAD
         user=os.getenv("DB_USER", "braintraining_app"),
         password=os.getenv("DB_PASSWORD", "root"),
-=======
-        user=os.getenv("DB_USER", "root"),
-        password=os.getenv("DB_PASSWORD", ""),
->>>>>>> ad6b4aef294d3bbd41164edfbee547ea0888dba5
         database=os.getenv("DB_NAME", "mydb"),
     )
 

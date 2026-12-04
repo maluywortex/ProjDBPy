@@ -4,5 +4,5 @@ IDENTIFIED BY 'root';
 ALTER USER 'braintraining_app'@'localhost'
 IDENTIFIED BY 'root';
 
-GRANT SELECT, INSERT ON mydb.*
+GRANT SELECT, INSERT, UPDATE, DELETE ON mydb.*
 TO 'braintraining_app'@'localhost';

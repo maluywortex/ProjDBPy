@@ -8,7 +8,7 @@ from math import pow
 import time
 import database
 import datetime
-from tkinter.messagebox import *
+from tkinter.messagebox import showinfo, showerror
 
 #important data (to save)
 pseudo="Gaston" #provisory pseudo for user
@@ -57,10 +57,8 @@ def save_game(event):
     elapsed_seconds = int((datetime.datetime.now() - start_date).total_seconds())
     try:
         database.save_result(exercise, pseudo, nbtrials, nbsuccess, elapsed_seconds)
-        from tkinter.messagebox import showinfo
         showinfo("Enregistrement", f"Résultat enregistré pour {pseudo}.")
     except Exception as exc:
-        from tkinter.messagebox import showerror
         showerror("Erreur", f"Impossible d'enregistrer le résultat : {exc}")
     window_info02.destroy()
 
@@ -101,7 +99,7 @@ def open_window_info_02(window):
 
     # color definition
     rgb_color = (139, 201, 194)
-    hex_color = '#%02x%02x%02x' % rgb_color # translation in hexa
+    hex_color = '#%02x%02x%02x' % rgb_color
     window_info02.configure(bg=hex_color)
 
     lbl_title = tk.Label(window_info02, text=f"{exercise}", font=("Arial", 15))
@@ -120,29 +118,30 @@ def open_window_info_02(window):
     lbl_result.grid( row=1, column=2,columnspan=3, ipady=5, padx=20,pady=20)
 
     label_n1 = tk.Label(window_info02, text="n1:",font=("Arial", 15))
-    label_n1.grid(row=2,column=0,ipady=5, padx=20,pady=20,sticky='E')
+    label_n1.grid(row=2,column=0,ipady=5, padx=10,pady=10)
 
-    entry_n2 = tk.Entry(window_info02,font=("Arial", 15))
-    entry_n2.grid(row=2,column=1,ipady=5,padx=5, pady=20,sticky='E')
+    label_u2 = tk.Label(window_info02, text="u2:",font=("Arial", 15))
+    label_u2.grid(row=2,column=2,ipady=5, padx=10,pady=10)
 
-    label_u2 =tk.Label(window_info02, text="u2:",font=("Arial", 15))
-    label_u2.grid(row=2,column=2,ipady=5,padx=5,pady=20,sticky='W')
+    entry_n2 = tk.Entry(window_info02, font=("Arial", 15))
+    entry_n2.grid(row=2,column=1,ipady=5, padx=10,pady=10)
 
-    btn_next =tk.Button(window_info02, text="Suivant", font=("Arial", 15))
-    btn_next.grid(row=3,column=0,columnspan=3,ipady=5, padx=5,pady=5)
+    btn_next = tk.Button(window_info02, text="Suivant", font=("Arial", 15))
+    btn_next.grid(row=3, column=0, columnspan=3, padx=10, pady=10)
+
+    btn_test = tk.Button(window_info02, text="Tester", font=("Arial", 15))
+    btn_test.grid(row=4, column=0, columnspan=3, padx=10, pady=10)
 
     btn_finish = tk.Button(window_info02, text="Terminer", font=("Arial", 15))
-    btn_finish.grid(row=6, column=0, columnspan=6)
+    btn_finish.grid(row=5, column=0, columnspan=3, padx=10, pady=10)
 
+    next(event=None)
     start_date = datetime.datetime.now()
     display_timer()
-    # first call of next_point
-    next(event=None)
 
-    # binding actions (entry & buttons)
-    entry_n2.bind("<Return>", test)
     btn_next.bind("<Button-1>", next)
+    btn_test.bind("<Button-1>", test)
     btn_finish.bind("<Button-1>", save_game)
 
-    # Main loop
+    # main loop
     window_info02.mainloop()

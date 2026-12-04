@@ -8,6 +8,7 @@ from math import sqrt
 import time
 import database
 import datetime
+from tkinter.messagebox import showinfo, showerror
 
 
 # Main window
@@ -98,10 +99,8 @@ def save_game(event):
     elapsed_seconds = int((datetime.datetime.now() - start_date).total_seconds())
     try:
         database.save_result(exercise, pseudo, nbtrials, nbsuccess, elapsed_seconds)
-        from tkinter.messagebox import showinfo
         showinfo("Enregistrement", f"Résultat enregistré pour {pseudo}.")
     except Exception as exc:
-        from tkinter.messagebox import showerror
         showerror("Erreur", f"Impossible d'enregistrer le résultat : {exc}")
     window_geo01.destroy()
 
