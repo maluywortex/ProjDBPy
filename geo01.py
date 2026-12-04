@@ -51,7 +51,7 @@ def canvas_click(event):
     else:
         window_geo01.configure(bg="green")
         nbsuccess += 1
-    lbl_result.configure(text=f"{pseudo} Essais réussis : {nbsuccess} / {nbtrials}")
+    lbl_result.configure(text=f"{pseudo} Successful tries: {nbsuccess} / {nbtrials}")
     window_geo01.update()
     time.sleep(1) # delai 1s
     next_point(event=None)
@@ -86,22 +86,22 @@ def next_point(event):
     target_y = round(random.uniform(-5, 5),0)
 
     # display x & y, 1 decimal
-    lbl_target.configure(text=f"Cliquez sur le point ({round(target_x, 1)}, {round(target_y, 1)}). Echelle x -10 à +10, y-5 à +5")
+    lbl_target.configure(text=f"Click on the point ({round(target_x, 1)}, {round(target_y, 1)}). Scale x -10 to +10, y-5 to +5")
 
 
 def save_game(event):
     global pseudo, entry_pseudo
     if entry_pseudo is not None:
-        pseudo = entry_pseudo.get().strip() or "Anonyme"
+        pseudo = entry_pseudo.get().strip() or "Anonymous"
     else:
-        pseudo = pseudo or "Anonyme"
+        pseudo = pseudo or "Anonymous"
 
     elapsed_seconds = int((datetime.datetime.now() - start_date).total_seconds())
     try:
         database.save_result(exercise, pseudo, nbtrials, nbsuccess, elapsed_seconds)
-        showinfo("Enregistrement", f"Résultat enregistré pour {pseudo}.")
+        showinfo("Saved", f"Result saved for {pseudo}.")
     except Exception as exc:
-        showerror("Erreur", f"Impossible d'enregistrer le résultat : {exc}")
+        showerror("Error", f"Could not save result: {exc}")
     window_geo01.destroy()
 
 
@@ -118,7 +118,7 @@ def open_window_geo_01(window):
     global window_geo01, hex_color, lbl_title, lbl_duration, lbl_result, lbl_target, canvas, start_date, entry_pseudo
     window_geo01 = tk.Toplevel(window)
 
-    window_geo01.title("Exercice de géométrie")
+    window_geo01.title("Geometry Exercise")
     window_geo01.geometry("1100x900")
 
     # color définition
@@ -133,13 +133,13 @@ def open_window_geo_01(window):
     lbl_duration = tk.Label(window_geo01, text="0:00", font=("Arial", 15))
     lbl_duration.grid(row=0,column=2, ipady=5, padx=10,pady=10)
 
-    tk.Label(window_geo01, text='Pseudo:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5)
+    tk.Label(window_geo01, text='Username:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5)
     entry_pseudo = tk.Entry(window_geo01, font=("Arial", 15))
     entry_pseudo.grid(row=1, column=1)
     if pseudo:
         entry_pseudo.insert(0, pseudo)
 
-    lbl_result = tk.Label(window_geo01, text=f"Essais réussis : 0/0", font=("Arial", 15))
+    lbl_result = tk.Label(window_geo01, text=f"Successful tries: 0/0", font=("Arial", 15))
     lbl_result.grid(row=1, column=3, padx=5, pady=5, columnspan=4)
 
     lbl_target = tk.Label(window_geo01, text="", font=("Arial", 15))
@@ -147,11 +147,11 @@ def open_window_geo_01(window):
 
     canvas = tk.Canvas(window_geo01, width=l, height=h, bg="#f9d893")
     canvas.grid(row=4, column=0, padx=5, pady=5, columnspan=6)
-    btn_next = tk.Button(window_geo01, text="Suivant", font=("Arial", 15))
+    btn_next = tk.Button(window_geo01, text="Next", font=("Arial", 15))
     btn_next.grid(row=5, column=0, padx=5, pady=5, columnspan=6)
 
 
-    btn_finish = tk.Button(window_geo01, text="Terminer", font=("Arial", 15))
+    btn_finish = tk.Button(window_geo01, text="Finish", font=("Arial", 15))
     btn_finish.grid(row=6, column=0, columnspan=6)
 
     # first call of next_point

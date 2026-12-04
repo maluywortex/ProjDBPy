@@ -30,7 +30,7 @@ def display_result(event):
 
 # Main window
 window = tk.Tk()
-window.title("Training, entrainement cérébral")
+window.title("Training, brain training")
 window.geometry("1100x900")
 
 # color définition
@@ -59,7 +59,7 @@ btn_display = tk.Button(window, text="Display results", font=("Arial", 15))
 btn_display.grid(row=1+ 2*len(a_exercise)//3 , column=1)
 btn_display.bind("<Button-1>",lambda e: display_result(e))
 
-btn_finish = tk.Button(window, text="Quitter", font=("Arial", 15))
+btn_finish = tk.Button(window, text="Quit", font=("Arial", 15))
 btn_finish.grid(row=2+ 2*len(a_exercise)//3 , column=1)
 btn_finish.bind("<Button-1>", quit)
 

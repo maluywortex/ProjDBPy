@@ -75,7 +75,7 @@ def display():
 def display_wheel_color():
 
     global rect_mini_rgb, rect_rgb, rect_response, line_hor_response, line_vert_response, lbl_distance
-    canvas.create_text(200, 20, text="Essayez de reproduire la couleur de gauche", fill="black", font=("Arial", 15))
+    canvas.create_text(200, 20, text="Try to reproduce the color on the left", fill="black", font=("Arial", 15))
     lbl_distance=canvas.create_text(200, 320, fill="black", font=("Arial", 15))
 
     # 2 rectangles with color (gray at beginning)
@@ -145,7 +145,7 @@ def test(event):
     else:
         window_info05.configure(bg="red")
         window_info05.update()
-    lbl_result.configure(text=f"{pseudo} Essais réussis : {nbsuccess} / {nbtrials}")
+    lbl_result.configure(text=f"{pseudo} Successful tries: {nbsuccess} / {nbtrials}")
 
 
 # change the value of r in rgb_response
@@ -193,16 +193,16 @@ def sl_v(event):
 def save_game(event):
     global pseudo, entry_pseudo
     if entry_pseudo is not None:
-        pseudo = entry_pseudo.get().strip() or "Anonyme"
+        pseudo = entry_pseudo.get().strip() or "Anonymous"
     else:
-        pseudo = pseudo or "Anonyme"
+        pseudo = pseudo or "Anonymous"
 
     elapsed_seconds = int((datetime.datetime.now() - start_date).total_seconds())
     try:
         database.save_result(exercise, pseudo, nbtrials, nbsuccess, elapsed_seconds)
-        showinfo("Enregistrement", f"Résultat enregistré pour {pseudo}.")
+        showinfo("Saved", f"Result saved for {pseudo}.")
     except Exception as exc:
-        showerror("Erreur", f"Impossible d'enregistrer le résultat : {exc}")
+        showerror("Error", f"Could not save result: {exc}")
     window_info05.destroy()
 
 
@@ -217,7 +217,7 @@ def display_timer():
 def open_window_info_05(window):
     global window_info05, lbl_duration, lbl_result, hex_color, start_date, slider_r, slider_g, slider_b, slider_v, entry_response, canvas, entry_pseudo
     window_info05 = tk.Toplevel(window)
-    window_info05.title("La couleur perdue")
+    window_info05.title("The Lost Color")
     window_info05.geometry("1100x900")
 
     # color définition
@@ -226,19 +226,19 @@ def open_window_info_05(window):
     window_info05.configure(bg=hex_color)
 
     # Canvas creation
-    lbl_title = tk.Label(window_info05, text=f"{exercise} : La couleur perdue", font=("Arial", 15))
+    lbl_title = tk.Label(window_info05, text=f"{exercise} : The Lost Color", font=("Arial", 15))
     lbl_title.grid(row=0,column=1, ipady=5, padx=10,pady=10)
 
     lbl_duration = tk.Label(window_info05, text="0:00", font=("Arial", 15))
     lbl_duration.grid(row=0,column=2, ipady=5, padx=10,pady=10)
 
-    tk.Label(window_info05, text='Pseudo:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5, sticky='E')
+    tk.Label(window_info05, text='Username:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5, sticky='E')
     entry_pseudo = tk.Entry(window_info05, font=("Arial", 15))
     entry_pseudo.grid(row=1, column=1,sticky='W')
     if pseudo:
         entry_pseudo.insert(0, pseudo)
 
-    lbl_result = tk.Label(window_info05, text=f"Essais réussis : 0/0", font=("Arial", 15))
+    lbl_result = tk.Label(window_info05, text=f"Successful tries: 0/0", font=("Arial", 15))
     lbl_result.grid( row=1, column=2, ipady=5, padx=20,pady=10)
 
     canvas = tk.Canvas(window_info05, width=l, height=height, bg="#f9d893")
@@ -247,7 +247,7 @@ def open_window_info_05(window):
     #frae
     frame_response = tk.Frame(window_info05)
     frame_response.grid( row=3, column=0, columnspan=3, padx=20,pady=10)
-    lbl_response =tk.Label(frame_response, text="Couleur en hexa:", font=("Arial", 15))
+    lbl_response =tk.Label(frame_response, text="Hex color:", font=("Arial", 15))
     lbl_response.grid( row=0, column=0, ipady=5, padx=10,pady=5,sticky='E')
     entry_response = tk.Entry(frame_response,font=("Arial", 15))
     entry_response.grid( row=0, column=1, ipady=5, padx=10,pady=5,sticky='W')
@@ -266,10 +266,10 @@ def open_window_info_05(window):
     slider_v.set(128)
     slider_v.grid(row=7,column=0,columnspan=3, padx=10,pady=0)
 
-    btn_next =tk.Button(window_info05, text="Suivant", font=("Arial", 15))
+    btn_next =tk.Button(window_info05, text="Next", font=("Arial", 15))
     btn_next.grid( row=8, column=1, ipady=5, padx=20,pady=10)
 
-    btn_finish = tk.Button(window_info05, text="Terminer", font=("Arial", 15))
+    btn_finish = tk.Button(window_info05, text="Finish", font=("Arial", 15))
     btn_finish.grid(row=8, column=2)
 
 

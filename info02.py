@@ -50,16 +50,16 @@ def next(event):
 def save_game(event):
     global pseudo, entry_pseudo
     if entry_pseudo is not None:
-        pseudo = entry_pseudo.get().strip() or "Anonyme"
+        pseudo = entry_pseudo.get().strip() or "Anonymous"
     else:
-        pseudo = pseudo or "Anonyme"
+        pseudo = pseudo or "Anonymous"
 
     elapsed_seconds = int((datetime.datetime.now() - start_date).total_seconds())
     try:
         database.save_result(exercise, pseudo, nbtrials, nbsuccess, elapsed_seconds)
-        showinfo("Enregistrement", f"Résultat enregistré pour {pseudo}.")
+        showinfo("Saved", f"Result saved for {pseudo}.")
     except Exception as exc:
-        showerror("Erreur", f"Impossible d'enregistrer le résultat : {exc}")
+        showerror("Error", f"Could not save result: {exc}")
     window_info02.destroy()
 
 
@@ -74,7 +74,7 @@ def test(event):
         window_info02.configure(bg="green")
     else:
         window_info02.configure(bg="red")
-    lbl_result.configure(text=f"Essais réussis : {nbsuccess} / {nbtrials}")
+    lbl_result.configure(text=f"Successful tries: {nbsuccess} / {nbtrials}")
     window_info02.update()
     time.sleep(1) # delai 1s
     next(event=None)
@@ -93,7 +93,7 @@ def open_window_info_02(window):
     window_info02 = tk.Toplevel(window)
 
     #window_info02 = tk.Tk()
-    window_info02.title("Conversion d'unités")
+    window_info02.title("Unit Conversion")
     window_info02.geometry("1100x900")
     window_info02.grid_columnconfigure((0,1,2), minsize=150, weight=1)
 
@@ -107,14 +107,14 @@ def open_window_info_02(window):
     lbl_duration = tk.Label(window_info02, text="0:00", font=("Arial", 15))
     lbl_duration.grid(row=0,column=2, ipady=5, padx=10,pady=10)
 
-    tk.Label(window_info02, text='Pseudo:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5)
+    tk.Label(window_info02, text='Username:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5)
     entry_pseudo = tk.Entry(window_info02, font=("Arial", 15))
     # entry_pseudo.pack(ipadx=2, ipady=10, padx=5,pady=5)
     entry_pseudo.grid(row=1, column=1)
     if pseudo:
         entry_pseudo.insert(0, pseudo)
 
-    lbl_result = tk.Label(window_info02, text=f"{pseudo}  Essais réussis : 0/0", font=("Arial", 15))
+    lbl_result = tk.Label(window_info02, text=f"{pseudo}  Successful tries: 0/0", font=("Arial", 15))
     lbl_result.grid( row=1, column=2,columnspan=3, ipady=5, padx=20,pady=20)
 
     label_n1 = tk.Label(window_info02, text="n1:",font=("Arial", 15))
@@ -126,13 +126,13 @@ def open_window_info_02(window):
     entry_n2 = tk.Entry(window_info02, font=("Arial", 15))
     entry_n2.grid(row=2,column=1,ipady=5, padx=10,pady=10)
 
-    btn_next = tk.Button(window_info02, text="Suivant", font=("Arial", 15))
+    btn_next = tk.Button(window_info02, text="Next", font=("Arial", 15))
     btn_next.grid(row=3, column=0, columnspan=3, padx=10, pady=10)
 
-    btn_test = tk.Button(window_info02, text="Tester", font=("Arial", 15))
+    btn_test = tk.Button(window_info02, text="Test", font=("Arial", 15))
     btn_test.grid(row=4, column=0, columnspan=3, padx=10, pady=10)
 
-    btn_finish = tk.Button(window_info02, text="Terminer", font=("Arial", 15))
+    btn_finish = tk.Button(window_info02, text="Finish", font=("Arial", 15))
     btn_finish.grid(row=5, column=0, columnspan=3, padx=10, pady=10)
 
     next(event=None)

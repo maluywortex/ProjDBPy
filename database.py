@@ -24,8 +24,8 @@ def _mysql_connection():
 
 
 def save_result(exercice, pseudo, nb_essais, nb_reussites, duree=0):
-    pseudo = (pseudo or "Anonyme").strip() or "Anonyme"
-    exercice = (exercice or "Inconnu").strip() or "Inconnu"
+    pseudo = (pseudo or "Anonymous").strip() or "Anonymous"
+    exercice = (exercice or "Unknown").strip() or "Unknown"
 
     duree_secondes = max(0, int(duree))
     minutes, secondes = divmod(duree_secondes, 60)
@@ -49,7 +49,7 @@ def save_result(exercice, pseudo, nb_essais, nb_reussites, duree=0):
         )
         user_row = cursor.fetchone()
         if user_row is None:
-            raise RuntimeError(f"Impossible de retrouver l'utilisateur {pseudo!r}.")
+            raise RuntimeError(f"Could not find user {pseudo!r}.")
         user_id = user_row[0]
 
         cursor.execute(
@@ -65,7 +65,7 @@ def save_result(exercice, pseudo, nb_essais, nb_reussites, duree=0):
         )
         exercise_row = cursor.fetchone()
         if exercise_row is None:
-            raise RuntimeError(f"Impossible de retrouver l'exercice {exercice!r}.")
+            raise RuntimeError(f"Could not find exercise {exercice!r}.")
         exercise_id = exercise_row[0]
 
         cursor.execute(
@@ -120,8 +120,8 @@ def get_results(pseudo=None, exercice=None, date_debut=None, date_fin=None):
         (pseudo, date_time, duration "MM:SS", exercice, nb_tries, nb_win, id)
 
     Tous les filtres sont facultatifs :
-      - pseudo / exercice : texte contenu dans le nom (insensible à la casse)
-      - date_debut / date_fin : objets datetime.date, bornes incluses
+- pseudo / exercice : texte contenu dans le nom (insensible à la casse)
+- date_debut / date_fin : objets datetime.date, bornes incluses
     """
     query = """
         SELECT u.`username`, r.`date_time`, r.`duration`, e.`name`,

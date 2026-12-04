@@ -22,7 +22,7 @@ BAR_WIDTH = 150         # largeur max de la barre « % réussi » (en pixels)
 BAR_HEIGHT = 14
 DATE_FORMATS = ("%d.%m.%Y", "%d/%m/%Y", "%Y-%m-%d")   # formats acceptés
 
-COLUMNS = ["Élève", "Date heure", "Temps", "Exercice", "nb OK", "nb Total", "% réussi", "Actions"]
+COLUMNS = ["Student", "Date Time", "Time", "Exercise", "nb OK", "nb Total", "% successful", "Actions"]
 
 # données courantes (toutes les lignes correspondant aux filtres) et page affichée
 rows = []
@@ -49,7 +49,7 @@ def parse_date(text, label):
             return datetime.datetime.strptime(text, fmt).date()
         except ValueError:
             pass
-    raise ValueError(f"{label} invalide : « {text} ».\nFormat attendu : JJ.MM.AAAA (ex : 24.10.2023)")
+    raise ValueError(f"Invalid {label} : « {text} ».\nExpected format: DD.MM.YYYY (e.g.: 24.10.2023)")
 
 
 def duration_to_seconds(text):
@@ -65,23 +65,23 @@ def parse_time(text):
     """Texte saisi 'MM:SS' ou 'H:MM:SS' -> secondes. Lève ValueError si le format est faux."""
     parts = text.strip().split(":")
     if len(parts) not in (2, 3) or not all(p.strip().isdigit() for p in parts):
-        raise ValueError("Temps invalide. Format attendu : MM:SS (ex : 01:14)")
+        raise ValueError("Invalid time. Expected format: MM:SS (e.g.: 01:14)")
     numbers = [int(p) for p in parts]
     if len(numbers) == 2:
         numbers.insert(0, 0)
     hours, minutes, seconds = numbers
     if minutes > 59 or seconds > 59:
-        raise ValueError("Temps invalide : minutes et secondes doivent être entre 0 et 59.")
+        raise ValueError("Invalid time: minutes and seconds must be between 0 and 59.")
     return hours * 3600 + minutes * 60 + seconds
 
 
 def parse_counts(text_ok, text_total):
     """Vérifie nb OK / nb Total. Renvoie (nb_ok, nb_total) ou lève ValueError."""
     if not text_ok.strip().isdigit() or not text_total.strip().isdigit():
-        raise ValueError("Le nombre d'essais réussis et le nombre total doivent être des entiers positifs.")
+        raise ValueError("Successful tries and total tries must be positive integers.")
     nb_ok, nb_total = int(text_ok), int(text_total)
     if nb_ok > nb_total:
-        raise ValueError("Le nombre d'essais réussis ne peut pas dépasser le nombre total.")
+        raise ValueError("Successful tries cannot exceed total tries.")
     return nb_ok, nb_total
 
 
@@ -144,9 +144,9 @@ def refresh():
         # boutons d'action de la ligne (Update / Delete)
         frame_actions = tk.Frame(frame_table, bg=hex_color)
         frame_actions.grid(row=i, column=7, padx=4, pady=1)
-        tk.Button(frame_actions, text="Modifier", font=("Arial", 9),
+        tk.Button(frame_actions, text="Edit", font=("Arial", 9),
                   command=lambda r=row: open_form(r)).grid(row=0, column=0, padx=2)
-        tk.Button(frame_actions, text="Supprimer", font=("Arial", 9),
+        tk.Button(frame_actions, text="Delete", font=("Arial", 9),
                   command=lambda r=row: delete_row(r)).grid(row=0, column=1, padx=2)
         table_widgets.append(frame_actions)
 
@@ -154,7 +154,7 @@ def refresh():
     total_secs = sum(duration_to_seconds(r[2]) for r in rows)
     total_tries = sum(r[4] for r in rows)
     total_win = sum(r[5] for r in rows)
-    headers = ["NbLignes", "Temps total", "Nb OK", "Nb Total", "% Total"]
+    headers = ["Rows", "Total Time", "nb OK", "nb Total", "Total %"]
     values = [len(rows), format_seconds(total_secs), total_win, total_tries]
     for col, text in enumerate(headers):
         total_widgets.append(make_label(frame_total, text, 0, col, bold=True))
@@ -175,13 +175,13 @@ def load_results(event=None, keep_page=False):
     """Lit les filtres, interroge la base et affiche la première page (ou la page courante si keep_page)."""
     global rows, page
     try:
-        date_start = parse_date(entry_date_start.get(), "Date de début")
-        date_end = parse_date(entry_date_end.get(), "Date de fin")
+        date_start = parse_date(entry_date_start.get(), "Start date")
+        date_end = parse_date(entry_date_end.get(), "End date")
     except ValueError as exc:
-        showerror("Filtre invalide", str(exc), parent=window_results)
+        showerror("Invalid filter", str(exc), parent=window_results)
         return
     if date_start and date_end and date_start > date_end:
-        showerror("Filtre invalide", "La date de début est après la date de fin.", parent=window_results)
+        showerror("Invalid filter", "Start date is after end date.", parent=window_results)
         return
 
     try:
@@ -192,7 +192,7 @@ def load_results(event=None, keep_page=False):
             date_fin=date_end,
         )
     except Exception as exc:
-        showerror("Erreur", f"Impossible de lire les résultats : {exc}", parent=window_results)
+        showerror("Error", f"Could not read results: {exc}", parent=window_results)
         rows = []
     if keep_page:
         page = min(page, max(0, (len(rows) - 1) // LINES_PER_PAGE))   # la page peut avoir disparu
@@ -205,12 +205,12 @@ def load_results(event=None, keep_page=False):
 def delete_row(row):
     """DELETE : demande confirmation puis supprime le résultat."""
     pseudo, date_time, duration, exercise, nb_tries, nb_win, result_id = row
-    if not askyesno("Supprimer", f"Supprimer le résultat de {pseudo} ({exercise}) ?", parent=window_results):
+    if not askyesno("Delete", f"Delete result for {pseudo} ({exercise}) ?", parent=window_results):
         return
     try:
         database.delete_result(result_id)
     except Exception as exc:
-        showerror("Erreur", f"Impossible de supprimer : {exc}", parent=window_results)
+        showerror("Error", f"Could not delete: {exc}", parent=window_results)
         return
     load_results(keep_page=True)
 
@@ -223,20 +223,20 @@ def open_form(row=None):
     except Exception:
         known_users, known_exercises = [], []
     form = tk.Toplevel(window_results)
-    form.title("Modifier un résultat" if editing else "Nouveau résultat")
+    form.title("Edit result" if editing else "New result")
     form.configure(bg=hex_color)
     form.transient(window_results)
     form.grab_set()                       # fenêtre modale
 
-    tk.Label(form, text="Modifier un résultat" if editing else "Créer un résultat",
+    tk.Label(form, text="Edit result" if editing else "Create result",
              font=("Arial", 15), bg="white").grid(row=0, column=0, columnspan=2, padx=20, pady=15)
 
     def add_label(text, r):
         tk.Label(form, text=text, font=("Arial", 11), bg=hex_color).grid(row=r, column=0, padx=10, pady=5, sticky="E")
 
     # élève et exercice : fixes en modification, saisis en création
-    add_label("Pseudo :", 1)
-    add_label("Exercice :", 2)
+    add_label("Username:", 1)
+    add_label("Exercise:", 2)
     if editing:
         tk.Label(form, text=row[0], font=("Arial", 11, "bold"), bg=hex_color).grid(row=1, column=1, padx=10, sticky="W")
         tk.Label(form, text=row[3], font=("Arial", 11, "bold"), bg=hex_color).grid(row=2, column=1, padx=10, sticky="W")
@@ -246,13 +246,13 @@ def open_form(row=None):
         cbo_form_exercice = ttk.Combobox(form, font=("Arial", 11), width=18, values=known_exercises)
         cbo_form_exercice.grid(row=2, column=1, padx=10, pady=5)
 
-    add_label("Temps (MM:SS) :", 3)
+    add_label("Time (MM:SS):", 3)
     entry_time = tk.Entry(form, font=("Arial", 11), width=20)
     entry_time.grid(row=3, column=1, padx=10, pady=5)
-    add_label("Nb essais réussis :", 4)
+    add_label("Successful tries:", 4)
     entry_ok = tk.Entry(form, font=("Arial", 11), width=20)
     entry_ok.grid(row=4, column=1, padx=10, pady=5)
-    add_label("Nb essais total :", 5)
+    add_label("Total tries:", 5)
     entry_total = tk.Entry(form, font=("Arial", 11), width=20)
     entry_total.grid(row=5, column=1, padx=10, pady=5)
 
@@ -270,9 +270,9 @@ def open_form(row=None):
                 pseudo = cbo_form_pseudo.get().strip()
                 exercice = cbo_form_exercice.get().strip()
                 if not pseudo or not exercice:
-                    raise ValueError("Le pseudo et l'exercice sont obligatoires.")
+                    raise ValueError("Username and exercise are required.")
         except ValueError as exc:
-            showerror("Saisie invalide", str(exc), parent=form)
+            showerror("Invalid input", str(exc), parent=form)
             return
         try:
             if editing:
@@ -280,7 +280,7 @@ def open_form(row=None):
             else:
                 database.create_result(exercice, pseudo, nb_total, nb_ok, seconds)
         except Exception as exc:
-            showerror("Erreur", f"Impossible d'enregistrer : {exc}", parent=form)
+            showerror("Error", f"Could not save: {exc}", parent=form)
             return
         form.destroy()
         if not editing:
@@ -289,8 +289,8 @@ def open_form(row=None):
 
     frame_buttons = tk.Frame(form, bg=hex_color)
     frame_buttons.grid(row=6, column=0, columnspan=2, pady=15)
-    tk.Button(frame_buttons, text="Enregistrer", font=("Arial", 11), command=save).grid(row=0, column=0, padx=10)
-    tk.Button(frame_buttons, text="Annuler", font=("Arial", 11), command=form.destroy).grid(row=0, column=1, padx=10)
+    tk.Button(frame_buttons, text="Save", font=("Arial", 11), command=save).grid(row=0, column=0, padx=10)
+    tk.Button(frame_buttons, text="Cancel", font=("Arial", 11), command=form.destroy).grid(row=0, column=1, padx=10)
     form.bind("<Return>", save)
     form.bind("<Escape>", lambda e: form.destroy())
 
@@ -315,7 +315,7 @@ def load_filter_lists():
         cbo_pseudo.configure(values=[""] + database.get_users())
         cbo_exercice.configure(values=[""] + database.get_exercises())
     except Exception as exc:
-        showerror("Erreur", f"Impossible de lire les filtres : {exc}", parent=window_results)
+        showerror("Error", f"Could not read filters: {exc}", parent=window_results)
 
 
 # ---------------------------------------------------------------- fenêtre
@@ -331,38 +331,38 @@ def open_window_results(window):
         return
 
     window_results = tk.Toplevel(window)
-    window_results.title("Affichage braintraining")
+    window_results.title("Braintraining Display")
     window_results.geometry("1100x900")
     window_results.configure(bg=hex_color)
     window_results.grid_columnconfigure(0, weight=1)
     table_widgets, total_widgets = [], []
 
-    tk.Label(window_results, text="TRAINING : AFFICHAGE", font=("Arial", 15), bg="white") \
+    tk.Label(window_results, text="TRAINING: DISPLAY", font=("Arial", 15), bg="white") \
         .grid(row=0, column=0, padx=20, pady=15)
 
     # --- filtres
     frame_filters = tk.Frame(window_results, bg=hex_color)
     frame_filters.grid(row=1, column=0, padx=20, pady=5)
 
-    tk.Label(frame_filters, text="Pseudo :", font=("Arial", 11), bg=hex_color).grid(row=0, column=0, padx=5, pady=3, sticky="E")
+    tk.Label(frame_filters, text="Username:", font=("Arial", 11), bg=hex_color).grid(row=0, column=0, padx=5, pady=3, sticky="E")
     cbo_pseudo = ttk.Combobox(frame_filters, font=("Arial", 11), width=14)
     cbo_pseudo.grid(row=0, column=1, padx=5)
 
-    tk.Label(frame_filters, text="Exercice :", font=("Arial", 11), bg=hex_color).grid(row=0, column=2, padx=5, sticky="E")
+    tk.Label(frame_filters, text="Exercise:", font=("Arial", 11), bg=hex_color).grid(row=0, column=2, padx=5, sticky="E")
     cbo_exercice = ttk.Combobox(frame_filters, font=("Arial", 11), width=14)
     cbo_exercice.grid(row=0, column=3, padx=5)
 
-    tk.Label(frame_filters, text="Date début (JJ.MM.AAAA) :", font=("Arial", 11), bg=hex_color).grid(row=1, column=0, padx=5, pady=3, sticky="E")
+    tk.Label(frame_filters, text="Start date (DD.MM.YYYY):", font=("Arial", 11), bg=hex_color).grid(row=1, column=0, padx=5, pady=3, sticky="E")
     entry_date_start = tk.Entry(frame_filters, font=("Arial", 11), width=16)
     entry_date_start.grid(row=1, column=1, padx=5)
 
-    tk.Label(frame_filters, text="Date fin (JJ.MM.AAAA) :", font=("Arial", 11), bg=hex_color).grid(row=1, column=2, padx=5, sticky="E")
+    tk.Label(frame_filters, text="End date (DD.MM.YYYY):", font=("Arial", 11), bg=hex_color).grid(row=1, column=2, padx=5, sticky="E")
     entry_date_end = tk.Entry(frame_filters, font=("Arial", 11), width=16)
     entry_date_end.grid(row=1, column=3, padx=5)
 
-    btn_show = tk.Button(frame_filters, text="Voir résultats", font=("Arial", 11), command=load_results)
+    btn_show = tk.Button(frame_filters, text="View results", font=("Arial", 11), command=load_results)
     btn_show.grid(row=0, column=4, rowspan=2, padx=15)
-    btn_new = tk.Button(frame_filters, text="+ Nouveau résultat", font=("Arial", 11), command=open_form)
+    btn_new = tk.Button(frame_filters, text="+ New result", font=("Arial", 11), command=open_form)
     btn_new.grid(row=0, column=5, rowspan=2, padx=5)
 
     for entry in (cbo_pseudo, cbo_exercice, entry_date_start, entry_date_end):
@@ -377,15 +377,15 @@ def open_window_results(window):
     # --- pagination
     frame_pages = tk.Frame(window_results, bg=hex_color)
     frame_pages.grid(row=3, column=0, pady=5)
-    btn_prev = tk.Button(frame_pages, text="◀ Précédent", font=("Arial", 11), command=previous_page)
+    btn_prev = tk.Button(frame_pages, text="◀ Previous", font=("Arial", 11), command=previous_page)
     btn_prev.grid(row=0, column=0, padx=10)
     lbl_page = tk.Label(frame_pages, text="Page 1 / 1", font=("Arial", 11), bg=hex_color)
     lbl_page.grid(row=0, column=1, padx=10)
-    btn_next = tk.Button(frame_pages, text="Suivant ▶", font=("Arial", 11), command=next_page)
+    btn_next = tk.Button(frame_pages, text="Next ▶", font=("Arial", 11), command=next_page)
     btn_next.grid(row=0, column=2, padx=10)
 
     # --- total
-    tk.Label(window_results, text="Total (toutes les lignes filtrées)", font=("Arial", 11, "bold"),
+    tk.Label(window_results, text="Total (all filtered rows)", font=("Arial", 11, "bold"),
              bg="white").grid(row=4, column=0, pady=(15, 0))
     frame_total = tk.Frame(window_results, bg=hex_color)
     frame_total.grid(row=5, column=0, padx=20, pady=5)
