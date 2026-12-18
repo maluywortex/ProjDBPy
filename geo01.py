@@ -19,11 +19,10 @@ target_x = 10 # x & y to find
 target_y = 10
 scale = 47.5 #100 pixels for x=1
 mycircle= None #objet utilisé pour le cercle rouge
-entry_pseudo = None
 
 
 #important data (to save)
-pseudo="Gaston" #provisory pseudo for user
+pseudo = None
 exercise="GEO01"
 nbtrials=0 #number of total trials
 nbsuccess=0 #number of successfull trials
@@ -52,7 +51,7 @@ def canvas_click(event):
         window_geo01.configure(bg="green")
         nbsuccess += 1
     lbl_result.configure(text=f"{pseudo} Successful tries: {nbsuccess} / {nbtrials}")
-    window_geo01.update()
+    window_geo01.update_idletasks()
     time.sleep(1) # delai 1s
     next_point(event=None)
 
@@ -90,18 +89,13 @@ def next_point(event):
 
 
 def save_game(event):
-    global pseudo, entry_pseudo
-    if entry_pseudo is not None:
-        pseudo = entry_pseudo.get().strip() or "Anonymous"
-    else:
-        pseudo = pseudo or "Anonymous"
-
     elapsed_seconds = int((datetime.datetime.now() - start_date).total_seconds())
     try:
-        database.save_result(exercise, pseudo, nbtrials, nbsuccess, elapsed_seconds)
-        showinfo("Saved", f"Result saved for {pseudo}.")
+        database.save_result(exercise, nbtrials, nbsuccess, elapsed_seconds)
     except Exception as exc:
-        showerror("Error", f"Could not save result: {exc}")
+        showerror("Error", f"Could not save result: {exc}", parent=window_geo01)
+        return
+    showinfo("Saved", f"Result saved for {pseudo}.", parent=window_geo01)
     window_geo01.destroy()
 
 
@@ -110,12 +104,15 @@ def display_timer():
     duration_s=int(duration.total_seconds()) #idem but in seconds (integer)
     #display min:sec (00:13)
     lbl_duration.configure(text="{:02d}".format(int(duration_s /60)) + ":" + "{:02d}".format(duration_s %60))
-    window_geo01.after(1000, display_timer) #recommencer après 15 ms
+    window_geo01.timer_id = window_geo01.after(1000, display_timer)
 
 
-def open_window_geo_01(window):
+def open_window_geo_01(window, username):
     # window = tk.Tk()
-    global window_geo01, hex_color, lbl_title, lbl_duration, lbl_result, lbl_target, canvas, start_date, entry_pseudo
+    global window_geo01, hex_color, lbl_title, lbl_duration, lbl_result, lbl_target, canvas, start_date
+    global pseudo, nbtrials, nbsuccess
+    pseudo = username
+    nbtrials = nbsuccess = 0
     window_geo01 = tk.Toplevel(window)
 
     window_geo01.title("Geometry Exercise")
@@ -134,10 +131,7 @@ def open_window_geo_01(window):
     lbl_duration.grid(row=0,column=2, ipady=5, padx=10,pady=10)
 
     tk.Label(window_geo01, text='Username:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5)
-    entry_pseudo = tk.Entry(window_geo01, font=("Arial", 15))
-    entry_pseudo.grid(row=1, column=1)
-    if pseudo:
-        entry_pseudo.insert(0, pseudo)
+    tk.Label(window_geo01, text=pseudo, font=("Arial", 15)).grid(row=1, column=1)
 
     lbl_result = tk.Label(window_geo01, text=f"Successful tries: 0/0", font=("Arial", 15))
     lbl_result.grid(row=1, column=3, padx=5, pady=5, columnspan=4)
@@ -165,5 +159,10 @@ def open_window_geo_01(window):
     btn_next.bind("<Button-1>", next_point)
     btn_finish.bind("<Button-1>", save_game)
 
-    # main loop
-    window_geo01.mainloop()
+    def cancel_timer(event):
+        if event.widget is game_window:
+            game_window.after_cancel(game_window.timer_id)
+
+    game_window = window_geo01
+    game_window.bind("<Destroy>", cancel_timer)
+    return game_window

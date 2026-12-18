@@ -11,11 +11,10 @@ import datetime
 from tkinter.messagebox import showinfo, showerror
 
 #important data (to save)
-pseudo="Gaston" #provisory pseudo for user
+pseudo = None
 exercise="INFO02"
 nbtrials=0 #number of total trials
 nbsuccess=0 #number of successfull trials
-entry_pseudo = None
 
 # Liaison entre le canvas et le code
 unite = ["B", "kB", "MB", "GB", "TB"]
@@ -48,35 +47,32 @@ def next(event):
 
 
 def save_game(event):
-    global pseudo, entry_pseudo
-    if entry_pseudo is not None:
-        pseudo = entry_pseudo.get().strip() or "Anonymous"
-    else:
-        pseudo = pseudo or "Anonymous"
-
     elapsed_seconds = int((datetime.datetime.now() - start_date).total_seconds())
     try:
-        database.save_result(exercise, pseudo, nbtrials, nbsuccess, elapsed_seconds)
-        showinfo("Saved", f"Result saved for {pseudo}.")
+        database.save_result(exercise, nbtrials, nbsuccess, elapsed_seconds)
     except Exception as exc:
-        showerror("Error", f"Could not save result: {exc}")
+        showerror("Error", f"Could not save result: {exc}", parent=window_info02)
+        return
+    showinfo("Saved", f"Result saved for {pseudo}.", parent=window_info02)
     window_info02.destroy()
 
 
 def test(event):
-    global n2, nbsuccess, nbtrials
-    # Fonction pour tester si la valeur est juste
-    n2 = float(entry_n2.get().replace(" ", ""))
-    nbtrials+=1
-    success = (abs(n1 / n2 / rapport - 1) < 0.01) #tolerance 1%
+    global nbsuccess, nbtrials
+    try:
+        answer = float(entry_n2.get().replace(" ", ""))
+    except ValueError:
+        showerror("Invalid answer", "Enter a number.", parent=window_info02)
+        return
+
+    nbtrials += 1
+    success = n1 == 0 if answer == 0 else abs(n1 / answer / rapport - 1) < 0.01
     if success:
         nbsuccess += 1
-        window_info02.configure(bg="green")
-    else:
-        window_info02.configure(bg="red")
+    window_info02.configure(bg="green" if success else "red")
     lbl_result.configure(text=f"Successful tries: {nbsuccess} / {nbtrials}")
-    window_info02.update()
-    time.sleep(1) # delai 1s
+    window_info02.update_idletasks()
+    time.sleep(1)
     next(event=None)
 
 
@@ -85,11 +81,14 @@ def display_timer():
     duration_s = int(duration.total_seconds())  # idem but in seconds (integer)
     # display min:sec (00:13)
     lbl_duration.configure(text="{:02d}".format(int(duration_s / 60)) + ":" + "{:02d}".format(duration_s % 60))
-    window_info02.after(1000, display_timer)  # recommencer après 15 ms
+    window_info02.timer_id = window_info02.after(1000, display_timer)
 
 
-def open_window_info_02(window):
-    global window_info02, lbl_duration, lbl_result, entry_n2, label_u2, label_n1, hex_color, start_date, entry_pseudo
+def open_window_info_02(window, username):
+    global window_info02, lbl_duration, lbl_result, entry_n2, label_u2, label_n1, hex_color, start_date
+    global pseudo, nbtrials, nbsuccess
+    pseudo = username
+    nbtrials = nbsuccess = 0
     window_info02 = tk.Toplevel(window)
 
     #window_info02 = tk.Tk()
@@ -108,11 +107,7 @@ def open_window_info_02(window):
     lbl_duration.grid(row=0,column=2, ipady=5, padx=10,pady=10)
 
     tk.Label(window_info02, text='Username:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5)
-    entry_pseudo = tk.Entry(window_info02, font=("Arial", 15))
-    # entry_pseudo.pack(ipadx=2, ipady=10, padx=5,pady=5)
-    entry_pseudo.grid(row=1, column=1)
-    if pseudo:
-        entry_pseudo.insert(0, pseudo)
+    tk.Label(window_info02, text=pseudo, font=("Arial", 15)).grid(row=1, column=1)
 
     lbl_result = tk.Label(window_info02, text=f"{pseudo}  Successful tries: 0/0", font=("Arial", 15))
     lbl_result.grid( row=1, column=2,columnspan=3, ipady=5, padx=20,pady=20)
@@ -143,5 +138,10 @@ def open_window_info_02(window):
     btn_test.bind("<Button-1>", test)
     btn_finish.bind("<Button-1>", save_game)
 
-    # main loop
-    window_info02.mainloop()
+    def cancel_timer(event):
+        if event.widget is game_window:
+            game_window.after_cancel(game_window.timer_id)
+
+    game_window = window_info02
+    game_window.bind("<Destroy>", cancel_timer)
+    return game_window

@@ -30,6 +30,7 @@ page = 0
 
 # widgets (créés dans open_window_results)
 window_results = None
+can_manage = False
 hex_color = '#%02x%02x%02x' % (139, 201, 194)
 cbo_pseudo = cbo_exercice = entry_date_start = entry_date_end = None
 frame_table = frame_total = None
@@ -68,7 +69,10 @@ def parse_time(text):
         raise ValueError("Invalid time. Expected format: MM:SS (e.g.: 01:14)")
     numbers = [int(p) for p in parts]
     if len(numbers) == 2:
-        numbers.insert(0, 0)
+        minutes, seconds = numbers
+        if seconds > 59:
+            raise ValueError("Invalid time: seconds must be between 0 and 59.")
+        return minutes * 60 + seconds
     hours, minutes, seconds = numbers
     if minutes > 59 or seconds > 59:
         raise ValueError("Invalid time: minutes and seconds must be between 0 and 59.")
@@ -141,14 +145,15 @@ def refresh():
         bar.grid(row=i, column=6, padx=8, pady=2)
         table_widgets.append(bar)
 
-        # boutons d'action de la ligne (Update / Delete)
-        frame_actions = tk.Frame(frame_table, bg=hex_color)
-        frame_actions.grid(row=i, column=7, padx=4, pady=1)
-        tk.Button(frame_actions, text="Edit", font=("Arial", 9),
-                  command=lambda r=row: open_form(r)).grid(row=0, column=0, padx=2)
-        tk.Button(frame_actions, text="Delete", font=("Arial", 9),
-                  command=lambda r=row: delete_row(r)).grid(row=0, column=1, padx=2)
-        table_widgets.append(frame_actions)
+        if can_manage:
+            # boutons d'action de la ligne (Update / Delete)
+            frame_actions = tk.Frame(frame_table, bg=hex_color)
+            frame_actions.grid(row=i, column=7, padx=4, pady=1)
+            tk.Button(frame_actions, text="Edit", font=("Arial", 9),
+                      command=lambda r=row: open_form(r)).grid(row=0, column=0, padx=2)
+            tk.Button(frame_actions, text="Delete", font=("Arial", 9),
+                      command=lambda r=row: delete_row(r)).grid(row=0, column=1, padx=2)
+            table_widgets.append(frame_actions)
 
     # --- zone Total (sur toutes les lignes filtrées, pas seulement la page)
     total_secs = sum(duration_to_seconds(r[2]) for r in rows)
@@ -241,7 +246,7 @@ def open_form(row=None):
         tk.Label(form, text=row[0], font=("Arial", 11, "bold"), bg=hex_color).grid(row=1, column=1, padx=10, sticky="W")
         tk.Label(form, text=row[3], font=("Arial", 11, "bold"), bg=hex_color).grid(row=2, column=1, padx=10, sticky="W")
     else:
-        cbo_form_pseudo = ttk.Combobox(form, font=("Arial", 11), width=18, values=known_users)
+        cbo_form_pseudo = ttk.Combobox(form, font=("Arial", 11), width=18, values=known_users, state="readonly")
         cbo_form_pseudo.grid(row=1, column=1, padx=10, pady=5)
         cbo_form_exercice = ttk.Combobox(form, font=("Arial", 11), width=18, values=known_exercises)
         cbo_form_exercice.grid(row=2, column=1, padx=10, pady=5)
@@ -284,7 +289,7 @@ def open_form(row=None):
             return
         form.destroy()
         if not editing:
-            load_filter_lists()           # nouveau pseudo / exercice éventuel
+            load_filter_lists()
         load_results(keep_page=editing)
 
     frame_buttons = tk.Frame(form, bg=hex_color)
@@ -312,15 +317,16 @@ def next_page(event=None):
 def load_filter_lists():
     """Remplit les listes déroulantes avec les pseudos et exercices connus."""
     try:
-        cbo_pseudo.configure(values=[""] + database.get_users())
+        if can_manage:
+            cbo_pseudo.configure(values=[""] + database.get_users())
         cbo_exercice.configure(values=[""] + database.get_exercises())
     except Exception as exc:
         showerror("Error", f"Could not read filters: {exc}", parent=window_results)
 
 
 # ---------------------------------------------------------------- fenêtre
-def open_window_results(window):
-    global window_results, cbo_pseudo, cbo_exercice, entry_date_start, entry_date_end
+def open_window_results(window, account):
+    global window_results, can_manage, cbo_pseudo, cbo_exercice, entry_date_start, entry_date_end
     global frame_table, frame_total, lbl_page, btn_prev, btn_next, table_widgets, total_widgets
 
     # une seule fenêtre à la fois : si elle existe déjà, on la ramène devant et on recharge
@@ -330,6 +336,7 @@ def open_window_results(window):
         load_results()
         return
 
+    can_manage = account.is_teacher
     window_results = tk.Toplevel(window)
     window_results.title("Braintraining Display")
     window_results.geometry("1100x900")
@@ -347,6 +354,9 @@ def open_window_results(window):
     tk.Label(frame_filters, text="Username:", font=("Arial", 11), bg=hex_color).grid(row=0, column=0, padx=5, pady=3, sticky="E")
     cbo_pseudo = ttk.Combobox(frame_filters, font=("Arial", 11), width=14)
     cbo_pseudo.grid(row=0, column=1, padx=5)
+    if not can_manage:
+        cbo_pseudo.set(account.username)
+        cbo_pseudo.configure(state="disabled")
 
     tk.Label(frame_filters, text="Exercise:", font=("Arial", 11), bg=hex_color).grid(row=0, column=2, padx=5, sticky="E")
     cbo_exercice = ttk.Combobox(frame_filters, font=("Arial", 11), width=14)
@@ -362,8 +372,9 @@ def open_window_results(window):
 
     btn_show = tk.Button(frame_filters, text="View results", font=("Arial", 11), command=load_results)
     btn_show.grid(row=0, column=4, rowspan=2, padx=15)
-    btn_new = tk.Button(frame_filters, text="+ New result", font=("Arial", 11), command=open_form)
-    btn_new.grid(row=0, column=5, rowspan=2, padx=5)
+    if can_manage:
+        btn_new = tk.Button(frame_filters, text="+ New result", font=("Arial", 11), command=open_form)
+        btn_new.grid(row=0, column=5, rowspan=2, padx=5)
 
     for entry in (cbo_pseudo, cbo_exercice, entry_date_start, entry_date_end):
         entry.bind("<Return>", load_results)
@@ -371,7 +382,7 @@ def open_window_results(window):
     # --- tableau (l'en-tête est fixe, les lignes sont recréées par refresh())
     frame_table = tk.Frame(window_results, bg=hex_color)
     frame_table.grid(row=2, column=0, padx=20, pady=10)
-    for col, title in enumerate(COLUMNS):
+    for col, title in enumerate(COLUMNS if can_manage else COLUMNS[:-1]):
         make_label(frame_table, title, 0, col, bold=True)
 
     # --- pagination

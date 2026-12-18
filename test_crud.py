@@ -1,61 +1,32 @@
+from getpass import getpass
 
 import database
 
-# ---------------------------------
-# 1. CREATE : créer un résultat
-# ---------------------------------
 
-print("CREATE")
+def main():
+    teacher = database.login(input("Teacher username: "), getpass("Password: "))
+    result_id = None
+    try:
+        result_id = database.create_result("GEO01", teacher.username, 10, 7, 120)
+        result = next(row for row in database.get_results() if row[6] == result_id)
+        assert result[2:6] == ("02:00", "GEO01", 10, 7)
 
-database.create_result(
-    "TEST",
-    "EleveTest",
-    10,   # Nombre total d'essais
-    7,    # Nombre de réussites
-    120   # Durée en secondes
-)
+        database.update_result(result_id, 180, 15, 12)
+        result = next(row for row in database.get_results() if row[6] == result_id)
+        assert result[2:6] == ("03:00", "GEO01", 15, 12)
 
-print("Résultat créé !")
-
-
-# ---------------------------------
-# 2. READ : lire les résultats
-# ---------------------------------
-
-print("\nREAD")
-
-results = database.get_results(pseudo="EleveTest")
-
-for result in results:
-    print(result)
+        database.delete_result(result_id)
+        assert all(row[6] != result_id for row in database.get_results())
+        result_id = None
+        print("Result CRUD verified.")
+    finally:
+        try:
+            if result_id is not None:
+                database.delete_result(result_id)
+        finally:
+            database.logout()
 
 
-# Récupérer l'identifiant du résultat
-result_id = results[-1][6]
+if __name__ == "__main__":
+    main()
 
-
-# ---------------------------------
-# 3. UPDATE : modifier le résultat
-# ---------------------------------
-
-print("\nUPDATE")
-
-database.update_result(
-    result_id,
-    180,  # Nouvelle durée en secondes
-    15,   # Nouveau nombre total d'essais
-    12    # Nouveau nombre de réussites
-)
-
-print("Résultat modifié !")
-
-
-# ---------------------------------
-# 4. DELETE : supprimer le résultat
-# ---------------------------------
-
-print("\nDELETE")
-
-database.delete_result(result_id)
-
-print("Résultat supprimé !")

@@ -7,7 +7,7 @@
         <mxCell id="u" value="UTILISATEURS" style="swimlane;fontStyle=1;startSize=30;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
           <mxGeometry x="40" y="40" width="240" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="u_a" value="id                                      numérique&#xa;pseudo                             texte&#xa;mot_de_passe                 texte&#xa;niveau_droit                     numérique" style="text;html=0;align=left;verticalAlign=top;spacingLeft=8;fontStyle=0" parent="u" vertex="1">
+        <mxCell id="u_a" value="id                                      numérique&#xa;pseudo                             texte&#xa;hash_mot_de_passe                 texte&#xa;niveau_droit                     numérique" style="text;html=0;align=left;verticalAlign=top;spacingLeft=8;fontStyle=0" parent="u" vertex="1">
           <mxGeometry y="35" width="240" height="90" as="geometry" />
         </mxCell>
         <mxCell id="e" value="EXERCICES" style="swimlane;fontStyle=1;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">

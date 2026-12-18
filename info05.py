@@ -20,11 +20,10 @@ xmed=250 #middle of 2 color rectangles
 
 
 #important data (to save)
-pseudo="Gaston" #provisory pseudo for user
+pseudo = None
 exercise="INFO05"
 nbtrials=0 #number of total trials
 nbsuccess=0 #number of successfull trials
-entry_pseudo = None
 
 #exercise data
 rgb=[100,150,200]  #random color as list
@@ -139,12 +138,12 @@ def test(event):
     if success:
         nbsuccess += 1
         window_info05.configure(bg="green")
-        window_info05.update()
+        window_info05.update_idletasks()
         time.sleep(1)  # delai 1s
         next_color(event=None)
     else:
         window_info05.configure(bg="red")
-        window_info05.update()
+        window_info05.update_idletasks()
     lbl_result.configure(text=f"{pseudo} Successful tries: {nbsuccess} / {nbtrials}")
 
 
@@ -191,18 +190,13 @@ def sl_v(event):
 
 
 def save_game(event):
-    global pseudo, entry_pseudo
-    if entry_pseudo is not None:
-        pseudo = entry_pseudo.get().strip() or "Anonymous"
-    else:
-        pseudo = pseudo or "Anonymous"
-
     elapsed_seconds = int((datetime.datetime.now() - start_date).total_seconds())
     try:
-        database.save_result(exercise, pseudo, nbtrials, nbsuccess, elapsed_seconds)
-        showinfo("Saved", f"Result saved for {pseudo}.")
+        database.save_result(exercise, nbtrials, nbsuccess, elapsed_seconds)
     except Exception as exc:
-        showerror("Error", f"Could not save result: {exc}")
+        showerror("Error", f"Could not save result: {exc}", parent=window_info05)
+        return
+    showinfo("Saved", f"Result saved for {pseudo}.", parent=window_info05)
     window_info05.destroy()
 
 
@@ -211,11 +205,14 @@ def display_timer():
     duration_s=int(duration.total_seconds()) #idem but in seconds (integer)
     #display min:sec (00:13)
     lbl_duration.configure(text="{:02d}".format(int(duration_s /60)) + ":" + "{:02d}".format(duration_s %60))
-    window_info05.after(1000, display_timer) #recommencer après 15 ms
+    window_info05.timer_id = window_info05.after(1000, display_timer)
 
 
-def open_window_info_05(window):
-    global window_info05, lbl_duration, lbl_result, hex_color, start_date, slider_r, slider_g, slider_b, slider_v, entry_response, canvas, entry_pseudo
+def open_window_info_05(window, username):
+    global window_info05, lbl_duration, lbl_result, hex_color, start_date, slider_r, slider_g, slider_b, slider_v, entry_response, canvas
+    global pseudo, nbtrials, nbsuccess
+    pseudo = username
+    nbtrials = nbsuccess = 0
     window_info05 = tk.Toplevel(window)
     window_info05.title("The Lost Color")
     window_info05.geometry("1100x900")
@@ -233,10 +230,7 @@ def open_window_info_05(window):
     lbl_duration.grid(row=0,column=2, ipady=5, padx=10,pady=10)
 
     tk.Label(window_info05, text='Username:', font=("Arial", 15)).grid(row=1, column=0, padx=5, pady=5, sticky='E')
-    entry_pseudo = tk.Entry(window_info05, font=("Arial", 15))
-    entry_pseudo.grid(row=1, column=1,sticky='W')
-    if pseudo:
-        entry_pseudo.insert(0, pseudo)
+    tk.Label(window_info05, text=pseudo, font=("Arial", 15)).grid(row=1, column=1, sticky="W")
 
     lbl_result = tk.Label(window_info05, text=f"Successful tries: 0/0", font=("Arial", 15))
     lbl_result.grid( row=1, column=2, ipady=5, padx=20,pady=10)
@@ -285,5 +279,10 @@ def open_window_info_05(window):
     slider_v.bind("<ButtonRelease-1>", sl_v)
     btn_finish.bind("<Button-1>", save_game)
 
-    # main loop
-    window_info05.mainloop()
+    def cancel_timer(event):
+        if event.widget is game_window:
+            game_window.after_cancel(game_window.timer_id)
+
+    game_window = window_info05
+    game_window.bind("<Destroy>", cancel_timer)
+    return game_window
